@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reports - FinTrack</title>
+
+ <link rel="stylesheet" href="/static/style.css?v=10000">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2 class="logo">FinTrack</h2>
+        <nav>
+            <a href="/index.html"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+            <a href="/history.html"><i data-lucide="clock"></i> History</a>
+            <a href="/reports.html" class="active"><i data-lucide="pie-chart"></i> Reports</a>
+            <a href="/settings.html"><i data-lucide="settings"></i> Settings</a>
+        </nav>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main">
+
+        <!-- Page header -->
+        <div class="page-header">
+            <div>
+                <h1>Reports</h1>
+                <p>Analyze your spending patterns</p>
+            </div>
+        </div>
+
+        <!-- Insight card -->
+        <div class="insight-card" id="aiInsights">
+            <h3>AI Smart Insights</h3>
+            <ul id="insightList">
+                <li>Analyzing your data...</li>
+            </ul>
+        </div>
+
+        <!-- Report panel -->
+  <section class="panel">
+
+    <div class="report-controls">
+       <select id="month">
+    <option value="1">January</option>
+    <option value="2">February</option>
+    <option value="3">March</option>
+    <option value="4">April</option>
+    <option value="5">May</option>
+    <option value="6">June</option>
+    <option value="7">July</option>
+    <option value="8">August</option>
+    <option value="9">September</option>
+    <option value="10">October</option>
+    <option value="11">November</option>
+    <option value="12">December</option>
+</select>
+
+
+        <select id="year">
+            <option value="2026">2026</option>
+        </select>
+
+        <button class="primary-btn" onclick="loadChart()">
+            Generate Report
+        </button>
+    </div>
+
+    <!-- Chart + comparison layout -->
+    <div class="report-layout">
+
+        <div class="chart-container large">
+            <canvas id="reportChart"></canvas>
+        </div>
+
+        <div class="comparison-box" id="comparisonBox">
+            <h4>Monthly Comparison</h4>
+            <p id="comparisonText">
+                Income: -- <br>
+                Expenses: -- <br>
+                Savings: --
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+
+
+
+    </main>
+</div>
+
+<script>
+    const today = new Date();
+document.getElementById("month").value = today.getMonth() + 1;
+document.getElementById("year").value = today.getFullYear();
+
+/* ---------------- LOGIN CHECK ---------------- */
+if (!localStorage.getItem("user_id")) {
+    window.location.href = "login.html";
+}
+
+const userId = localStorage.getItem("user_id");
+let reportChart = null;
+
+/* ---------------- LOAD CHART ---------------- */
+function loadChart() {
+    const month = document.getElementById("month").value;
+    const year = document.getElementById("year").value;
+
+    fetch("/pie_chart", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            user_id: parseInt(userId),
+            month: parseInt(month),
+            year: parseInt(year)
+        })
+    })
+    .then(res => {
+        if (!res.ok) throw new Error("No data");
+        return res.json();
+    })
+    .then(data => {
+        const ctx = document.getElementById("reportChart").getContext("2d");
+
+        if (reportChart) reportChart.destroy();
+
+       reportChart = new Chart(ctx, {
+    type: "pie",
+    data: {
+        labels: data.categories,
+        datasets: [{
+            data: data.amounts,
+            backgroundColor: [
+                "#6366f1",
+                "#22c55e",
+                "#ef4444",
+                "#f59e0b",
+                "#06b6d4",
+                "#a855f7"
+            ],
+            borderWidth: 2,
+            borderColor: "#ffffff"
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+            padding: 20
+        },
+        plugins: {
+            legend: {
+                position: "bottom",
+                labels: {
+                    padding: 20,
+                    boxWidth: 14,
+                    font: {
+                        size: 13
+                    }
+                }
+            }
+        }
+    }
+ });
+
+    })
+    .catch(() => {
+        alert("No data available for selected month");
+    });
+ // Load monthly comparison
+ fetch("/compare/" + userId)
+ .then(res => res.json())
+ .then(data => {
+    document.getElementById("comparisonText").innerHTML =
+        `Income: ${data.income_change}<br>
+         Expenses: ${data.expense_change}<br>
+         Savings: ${data.savings_change}`;
+
+
+    });
+}
+
+/* ---------------- LOAD AI INSIGHTS ---------------- */
+fetch(`/ai_insights/${userId}`)
+.then(res => res.json())
+.then(data => {
+    const list = document.getElementById("insightList");
+    list.innerHTML = "";
+
+    data.insights.forEach(text => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        list.appendChild(li);
+    });
+});
+
+/* ---------------- LOGOUT ---------------- */
+function logout() {
+    localStorage.removeItem("user_id");
+    window.location.href = "login.html";
+}
+
+
+/* ---------------- AUTO LOAD ---------------- */
+window.addEventListener("load", () => {
+    const now = new Date();
+    document.getElementById("month").value = now.getMonth() + 1;
+    document.getElementById("year").value = now.getFullYear();
+    loadChart();
+
+
+});
+
+</script>
+
+<script>lucide.createIcons();</script>
+
+</body>
+</html>

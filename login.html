@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - FinTrack</title>
+    <link rel="stylesheet" href="/static/style.css?v=99">
+
+</head>
+
+<body class="login-body">
+
+<div class="login-card">
+    <h1 class="login-logo">FinTrack</h1>
+    <h2 id="formTitle">Welcome Back</h2>
+
+    <!-- LOGIN FORM -->
+    <form id="loginForm">
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit" class="login-btn">Login</button>
+
+        <p style="margin-top:15px; font-size:14px;">
+            Don’t have an account?
+            <a href="#" onclick="showRegister()">Register</a>
+        </p>
+    </form>
+
+    <!-- REGISTER FORM -->
+    <form id="registerForm" style="display:none;">
+        <input type="text" id="regName" placeholder="Full Name" required>
+        <input type="email" id="regEmail" placeholder="Email" required>
+        <input type="password" id="regPassword" placeholder="Password" required>
+        <button type="submit" class="login-btn">Register</button>
+
+        <p style="margin-top:10px; font-size:13px;">
+            Already have an account?
+            <a href="#" onclick="showLogin()">Login</a>
+        </p>
+    </form>
+</div>
+
+<script>
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+
+/* SHOW REGISTER */
+function showRegister(){
+    loginForm.style.display = "none";
+    registerForm.style.display = "block";
+    document.getElementById("formTitle").innerText = "Create Account";
+}
+
+/* SHOW LOGIN */
+function showLogin(){
+    registerForm.style.display = "none";
+    loginForm.style.display = "block";
+    document.getElementById("formTitle").innerText = "Welcome Back";
+}
+
+/* LOGIN */
+loginForm.addEventListener("submit", async function(e){
+    e.preventDefault();
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    const res = await fetch("/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({email, password})
+    });
+
+    const data = await res.json();
+
+    if(res.ok){
+        localStorage.setItem("user_id", data.user_id);
+        window.location.href = "index.html";
+    } else {
+        alert(data.detail || "Invalid login");
+    }
+});
+
+/* REGISTER */
+registerForm.addEventListener("submit", async function(e){
+    e.preventDefault();
+
+    const name = document.getElementById("regName").value;
+    const email = document.getElementById("regEmail").value;
+    const password = document.getElementById("regPassword").value;
+
+    const res = await fetch("/register", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, email, password})
+    });
+
+    const data = await res.json();
+
+    if(res.ok){
+        alert("Account created! Please login.");
+        showLogin();
+    } else {
+        alert(data.detail || "Registration failed");
+    }
+});
+</script>
+
+</body>
+</html>

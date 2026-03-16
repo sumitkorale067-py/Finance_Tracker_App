@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Settings - FinTrack</title>
+    <link rel="stylesheet" href="/static/style.css?v=10000">
+    <link rel="icon" href="/static/favicon.ico">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+<div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2 class="logo">FinTrack</h2>
+        <nav>
+            <a href="/index.html">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="/history.html">
+                <i data-lucide="clock"></i> History
+            </a>
+            <a href="/reports.html">
+                <i data-lucide="pie-chart"></i> Reports
+            </a>
+            <a href="/settings.html" class="active">
+                <i data-lucide="settings"></i> Settings
+            </a>
+        </nav>
+
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <div class="page-header">
+            <h1>Settings</h1>
+            <p>Manage your preferences</p>
+        </div>
+
+        <div class="panel">
+            <h3>Appearance</h3>
+            <p style="color:#64748b; margin-bottom:15px;">
+                Choose your preferred theme.
+            </p>
+            <button class="primary-btn compact-btn"  onclick="toggleDarkMode()">
+                 Dark Mode
+            </button>
+        </div>
+
+        <div class="panel" style="margin-top:20px;">
+            <h3 style="color:#ef4444;">Danger Zone</h3>
+            <p style="color:#64748b; margin-bottom:15px;">
+                This will permanently delete all your transactions.
+            </p>
+            <button class="danger-btn" onclick="resetData()">
+                Reset All Data
+            </button>
+        </div>
+
+    </main>
+</div>
+
+<script>
+if (!localStorage.getItem("user_id")) {
+    window.location.href = "login.html";
+}
+
+const userId = localStorage.getItem("user_id");
+
+function logout() {
+    localStorage.removeItem("user_id");
+    window.location.href = "login.html";
+}
+
+function toggleDarkMode() {
+    document.body.classList.toggle("dark");
+}
+
+function resetData() {
+    if (!confirm("Are you sure you want to delete all data?")) return;
+
+    fetch("/reset/" + userId, { method: "POST" })
+        .then(() => location.reload());
+}
+
+lucide.createIcons();
+</script>
+
+</body>
+</html>

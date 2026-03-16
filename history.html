@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>History - FinTrack</title>
+  <link rel="stylesheet" href="/static/style.css?v=10000">
+
+
+
+
+
+    <link rel="icon" href="/static/favicon.ico">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+</head>
+<body>
+
+<div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2 class="logo">FinTrack</h2>
+ <nav>
+    <a href="/index.html"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+    <a href="/history.html"class="active"><i data-lucide="clock"></i> History</a>
+    <a href="/reports.html" ><i data-lucide="pie-chart"></i> Reports</a>
+    <a href="/settings.html"><i data-lucide="settings"></i> Settings</a>
+ </nav>
+    </aside>
+
+    <!-- Main content -->
+   <main class="main">
+
+    <div class="page-header">
+        <div>
+            <h1>Transaction History</h1>
+            <p>All your past transactions in one place</p>
+        </div>
+    </div>
+
+    <section class="panel">
+        <div class="panel">
+
+    <!-- Search bar -->
+    <div class="search-box">
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Search by category or date..."
+            onkeyup="filterTransactions()"
+        >
+    </div>
+
+    <table>
+
+        <table id="historyTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+           <tbody id="historyBody"></tbody>
+
+        </table>
+    </section>
+
+</main>
+
+
+</div>
+
+<script>
+fetch("/transactions/1")
+.then(res => res.json())
+.then(data => {
+    let rows = "";
+    data.forEach(t => {
+        rows += `
+        <tr>
+            <td>${t.date}</td>
+            <td>${t.description}</td>
+            <td>₹${t.amount}</td>
+        </tr>`;
+    });
+    document.querySelector("#historyTable tbody").innerHTML = rows;
+});
+function filterTransactions() {
+    const input = document.getElementById("searchInput").value.toLowerCase();
+    const rows = document.querySelectorAll("#historyBody tr");
+
+    rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+
+        if (text.includes(input)) {
+            row.style.display = "";
+        } else {
+            row.style.display = "none";
+        }
+    });
+}
+
+</script>
+<script>lucide.createIcons();</script>
+
+</body>
+</html>

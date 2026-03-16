@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Finance Tracker</title>
+    <link rel="stylesheet" href="/static/style.css?v=10001">
+    <link rel="icon" href="/static/favicon.ico">
+
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+ <div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2 class="logo">FinTrack</h2>
+        <nav>
+            <a href="/index.html" class="active">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="/history.html">
+                <i data-lucide="clock"></i> History
+            </a>
+            <a href="/reports.html">
+                <i data-lucide="pie-chart"></i> Reports
+            </a>
+            <a href="/settings.html">
+                <i data-lucide="settings"></i> Settings
+            </a>
+        </nav>
+
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <header class="topbar">
+            <h1>Finance Dashboard</h1>
+        </header>
+
+        <!-- SUMMARY CARDS -->
+        <section class="summary">
+            <div class="card balance">
+                <h3>Total Balance</h3>
+                <p id="balance">₹0</p>
+            </div>
+
+            <div class="card income">
+                <h3>Income</h3>
+                <p id="income">₹0</p>
+            </div>
+
+            <div class="card expense">
+                <h3>Expenses</h3>
+                <p id="expenses">₹0</p>
+            </div>
+        </section>
+
+       <!-- MAIN GRID -->
+<section class="dashboard-grid">
+
+    <!-- Row 1 -->
+    <div class="panel">
+        <h2>Spending by Category</h2>
+        <canvas id="spendingChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Balance Trend</h2>
+        <canvas id="balanceChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Add Monthly Income</h2>
+        <form id="incomeForm">
+            <label>Amount</label>
+            <input type="number" id="incomeAmount" required>
+
+            <label>Date</label>
+            <input type="date" id="incomeDate" required>
+
+            <button type="submit">Add Income</button>
+        </form>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="panel">
+        <h2>Add Expense</h2>
+        <form id="expenseForm">
+            <label>Amount</label>
+            <input type="number" id="amount" required>
+
+            <label>Category</label>
+            <select id="category">
+                <option>Food</option>
+                <option>Bills</option>
+                <option>Shopping</option>
+                <option>Travel</option>
+                <option>Entertainment</option>
+                <option>Custom</option>
+            </select>
+
+            <label>Custom Category</label>
+            <input type="text" id="custom">
+
+            <button type="submit">Add Transaction</button>
+        </form>
+    </div>
+
+    <div class="panel wide">
+        <h2>Transaction History</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+        </table>
+    </div>
+
+ </section>
+
+
+    </main>
+</div>
+
+<script>
+/* LOGIN CHECK */
+if (!localStorage.getItem("user_id")) {
+    window.location.href = "login.html";
+}
+const userId = localStorage.getItem("user_id");
+
+/* ADD EXPENSE */
+document.getElementById("expenseForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    let amount = document.getElementById("expenseAmount").value;
+    let category = document.getElementById("expenseCategory").value;
+    let custom = document.getElementById("customCategory").value;
+
+    if (category === "Custom" && custom !== "") {
+        category = custom;
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+
+    await fetch("/add_transaction", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            user_id: userId,
+            amount: parseFloat(amount),
+            type: "expense",
+            description: category,
+            date: today
+        })
+    });
+
+    refreshAll();
+});
+
+/* ADD INCOME */
+document.getElementById("incomeForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    let amount = document.getElementById("incomeAmount").value;
+    let date = document.getElementById("incomeDate").value;
+
+    await fetch("/add_transaction", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            user_id: userId,
+            amount: parseFloat(amount),
+            type: "income",
+            description: "Monthly Income",
+            date: date
+        })
+    });
+
+    refreshAll();
+});
+
+/* LOAD TRANSACTIONS */
+async function loadTransactions() {
+    const res = await fetch("/transactions/" + userId);
+    const data = await res.json();
+
+    const tbody = document.getElementById("historyBody");
+    tbody.innerHTML = "";
+
+    if (data.length === 0) {
+        tbody.innerHTML = `
+        <tr>
+            <td colspan="3" style="text-align:center;">No transactions yet</td>
+        </tr>`;
+        return;
+    }
+
+    data.forEach(txn => {
+        const row = `
+            <tr>
+                <td>${txn.date}</td>
+                <td>${txn.description}</td>
+                <td>₹${txn.amount}</td>
+            </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+/* SUMMARY */
+function loadSummary() {
+    fetch("/summary/" + userId)
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("income").innerText =
+                "₹" + Number(data.income).toLocaleString();
+            document.getElementById("expenses").innerText =
+                "₹" + Number(data.expenses).toLocaleString();
+            document.getElementById("balance").innerText =
+                "₹" + Number(data.balance).toLocaleString();
+        });
+}
+
+/* SPENDING CHART */
+let spendingChart = null;
+
+async function loadSpendingChart() {
+    const month = new Date().getMonth() + 1;
+    const year = new Date().getFullYear();
+
+    const res = await fetch("/pie_chart", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ user_id: userId, month, year })
+    });
+
+    if (!res.ok) return;
+
+    const data = await res.json();
+    const ctx = document.getElementById("spendingChart");
+
+    if (spendingChart) spendingChart.destroy();
+
+    spendingChart = new Chart(ctx, {
+        type: "pie",
+        data: {
+            labels: data.categories,
+            datasets: [{
+                data: data.amounts,
+                backgroundColor: [
+                    "#6366f1", "#22c55e", "#ef4444",
+                    "#f59e0b", "#0ea5e9"
+                ]
+            }]
+        },
+        options: { plugins: { legend: { position: "bottom" } } }
+    });
+}
+
+/* BALANCE CHART */
+function loadBalanceChart() {
+    fetch("/summary/" + userId)
+    .then(res => res.json())
+    .then(data => {
+        const ctx = document.getElementById("balanceChart");
+        new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: ["Income", "Expenses", "Balance"],
+                datasets: [{
+                    label: "Amount",
+                    data: [data.income, data.expenses, data.balance],
+                    borderColor: "#6366f1",
+                    fill: false
+                }]
+            }
+        });
+    });
+}
+
+/* LOGOUT */
+function logout() {
+    localStorage.removeItem("user_id");
+    window.location.href = "login.html";
+}
+
+/* REFRESH */
+function refreshAll() {
+    loadTransactions();
+    loadSummary();
+    loadSpendingChart();
+    loadBalanceChart();
+}
+
+/* INITIAL LOAD */
+refreshAll();
+lucide.createIcons();
+</script>
+
+</body>
+</html>
